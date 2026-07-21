@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flujo de Caja · Control de gastos e ingresos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📒</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ===================== PANTALLA DE AUTENTICACIÓN ===================== -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="brand">
+      <span class="brand-mark">Flujo de Caja</span>
+      <span class="brand-sub">control de gastos e ingresos</span>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login">Ingresar</button>
+      <button class="auth-tab" data-tab="register">Crear cuenta</button>
+    </div>
+
+    <form id="login-form" class="auth-form">
+      <label>Email
+        <input type="email" name="email" required autocomplete="email" />
+      </label>
+      <label>Contraseña
+        <input type="password" name="password" required autocomplete="current-password" />
+      </label>
+      <p class="form-error" id="login-error"></p>
+      <button type="submit" class="btn btn-primary">Ingresar</button>
+    </form>
+
+    <form id="register-form" class="auth-form hidden">
+      <label>Nombre
+        <input type="text" name="name" required autocomplete="name" />
+      </label>
+      <label>Email
+        <input type="email" name="email" required autocomplete="email" />
+      </label>
+      <label>Contraseña
+        <input type="password" name="password" required minlength="6" autocomplete="new-password" />
+        <span class="hint">Mínimo 6 caracteres</span>
+      </label>
+      <p class="form-error" id="register-error"></p>
+      <button type="submit" class="btn btn-primary">Crear cuenta</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== APP PRINCIPAL ===================== -->
+<div id="app-screen" class="app-screen hidden">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">Flujo de Caja</span>
+    </div>
+    <div class="topbar-right">
+      <span class="clock" id="clock-ba" title="Hora de Buenos Aires (GMT-3)"></span>
+      <label class="month-picker">
+        <input type="month" id="month-filter" />
+      </label>
+      <span class="user-name" id="user-name"></span>
+      <button id="change-password-btn" class="btn btn-ghost">Contraseña</button>
+      <button id="logout-btn" class="btn btn-ghost">Salir</button>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- Columna izquierda: balance + carga de movimientos -->
+    <section class="col-left">
+
+      <div class="ledger-card balance-card">
+        <div class="ledger-texture"></div>
+        <span class="eyebrow">Balance del período</span>
+        <div class="balance-amount" id="balance-periodo">$ 0,00</div>
+        <div class="balance-row">
+          <div>
+            <span class="dot dot-green"></span> Ingresos
+            <strong id="total-ingresos">$ 0,00</strong>
+          </div>
+          <div>
+            <span class="dot dot-rust"></span> Gastos
+            <strong id="total-gastos">$ 0,00</strong>
+          </div>
+        </div>
+        <div class="balance-general">
+          Balance general acumulado: <strong id="balance-general">$ 0,00</strong>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <h2>Balance mensual (últimos 6 meses)</h2>
+        <canvas id="trend-chart" height="220"></canvas>
+        <p class="empty-note hidden" id="trend-empty">Todavía no hay movimientos cargados.</p>
+      </div>
+
+      <div class="card form-card">
+        <h2>Nuevo movimiento</h2>
+        <form id="transaction-form">
+          <div class="type-toggle" id="tx-type-toggle">
+            <button type="button" class="type-btn active" data-type="gasto">Gasto</button>
+            <button type="button" class="type-btn" data-type="ingreso">Ingreso</button>
+          </div>
+          <input type="hidden" name="type" id="tx-type" value="gasto" />
+
+          <label>Categoría
+            <select name="category" id="tx-category" required></select>
+          </label>
+          <button type="button" class="link-btn" id="manage-categories-btn">+ Agregar / administrar categorías</button>
+
+          <label>Descripción
+            <input type="text" name="description" placeholder="Ej: Factura de luz" />
+          </label>
+
+          <div class="form-row">
+            <label>Monto
+              <input type="number" name="amount" step="0.01" min="0.01" required placeholder="0,00" />
+            </label>
+            <label>Fecha
+              <input type="date" name="date" required />
+            </label>
+          </div>
+
+          <p class="form-error" id="tx-error"></p>
+          <button type="submit" class="btn btn-primary" id="tx-submit">Agregar movimiento</button>
+          <button type="button" class="btn btn-ghost hidden" id="tx-cancel-edit">Cancelar edición</button>
+        </form>
+      </div>
+
+      <div class="card chart-card">
+        <h2>Gastos por categoría</h2>
+        <canvas id="category-chart" height="220"></canvas>
+        <p class="empty-note hidden" id="chart-empty">Todavía no hay gastos cargados en este período.</p>
+        <div id="category-ranking" class="category-ranking"></div>
+      </div>
+
+    </section>
+
+    <!-- Columna derecha: cinta de movimientos -->
+    <section class="col-right">
+      <div class="card ledger-list-card">
+        <div class="ledger-list-header">
+          <h2>Movimientos</h2>
+          <div class="filters">
+            <select id="filter-type">
+              <option value="">Todos</option>
+              <option value="gasto">Gastos</option>
+              <option value="ingreso">Ingresos</option>
+            </select>
+            <select id="filter-category">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tx-list" class="tx-list"></div>
+        <p class="empty-note hidden" id="list-empty">No hay movimientos que coincidan con el filtro.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="password-modal" class="modal-overlay hidden">
+  <div class="auth-card modal-card">
+    <h2 class="modal-title">Cambiar contraseña</h2>
+    <form id="password-form" class="auth-form">
+      <label>Contraseña actual
+        <input type="password" name="currentPassword" required autocomplete="current-password" />
+      </label>
+      <label>Nueva contraseña
+        <input type="password" name="newPassword" required minlength="6" autocomplete="new-password" />
+        <span class="hint">Mínimo 6 caracteres</span>
+      </label>
+      <label>Confirmar nueva contraseña
+        <input type="password" name="confirmPassword" required minlength="6" autocomplete="new-password" />
+      </label>
+      <p class="form-error" id="password-error"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="password-cancel">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="category-modal" class="modal-overlay hidden">
+  <div class="auth-card modal-card">
+    <h2 class="modal-title">Administrar categorías</h2>
+
+    <div class="type-toggle" id="cat-modal-toggle">
+      <button type="button" class="type-btn active" data-type="gasto">Gastos</button>
+      <button type="button" class="type-btn" data-type="ingreso">Ingresos</button>
+    </div>
+
+    <div id="category-modal-list" class="category-modal-list"></div>
+
+    <form id="category-form" class="auth-form">
+      <label>Nueva categoría
+        <input type="text" name="name" maxlength="40" required placeholder="Ej: Mantenimiento" />
+      </label>
+      <p class="form-error" id="category-error"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="category-close">Cerrar</button>
+        <button type="submit" class="btn btn-primary">Agregar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

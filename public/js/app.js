@@ -680,13 +680,40 @@ function renderChart(gastosPorCategoria) {
 
   const total = values.reduce((a, b) => a + b, 0) || 1;
 
+  // Plugin propio y liviano para dibujar el monto y el porcentaje
+  // directamente sobre cada porción de la torta (sin depender de
+  // librerías externas de terceros).
+  const sliceLabelsPlugin = {
+    id: "sliceLabels",
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      ctx.save();
+      meta.data.forEach((arc, i) => {
+        const value = values[i];
+        if (!value) return;
+        const pct = Math.round((value / total) * 100);
+        if (pct < 5) return; // evita amontonar texto en porciones muy chicas
+        const pos = arc.tooltipPosition();
+        ctx.fillStyle = "#0b1512";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "600 11px 'JetBrains Mono', monospace";
+        ctx.fillText(fmtMoney(value), pos.x, pos.y - 7);
+        ctx.font = "600 11px 'JetBrains Mono', monospace";
+        ctx.fillText(`${pct}%`, pos.x, pos.y + 7);
+      });
+      ctx.restore();
+    },
+  };
+
   state.chart = new Chart(canvas.getContext("2d"), {
     type: "pie",
     data: {
       labels,
       datasets: [{ data: values, backgroundColor: colors, borderColor: "#1a2227", borderWidth: 3 }],
     },
-    plugins: [ChartDataLabels],
+    plugins: [sliceLabelsPlugin],
     options: {
       responsive: true,
       plugins: {
@@ -696,14 +723,6 @@ function renderChart(gastosPorCategoria) {
         },
         tooltip: {
           callbacks: { label: (ctx) => `${ctx.label}: ${fmtMoney(ctx.raw)}` },
-        },
-        datalabels: {
-          color: "#0b1512",
-          font: { family: "JetBrains Mono", size: 11, weight: "600" },
-          formatter: (value) => {
-            const pct = Math.round((value / total) * 100);
-            return `${fmtMoney(value)}\n${pct}%`;
-          },
         },
       },
     },

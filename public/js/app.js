@@ -681,27 +681,53 @@ function renderChart(gastosPorCategoria) {
   const total = values.reduce((a, b) => a + b, 0) || 1;
 
   // Plugin propio y liviano para dibujar el monto y el porcentaje
-  // directamente sobre cada porción de la torta (sin depender de
-  // librerías externas de terceros).
+  // AFUERA de cada porción, unidos por una peque\u00f1a línea guía.
   const sliceLabelsPlugin = {
     id: "sliceLabels",
     afterDatasetsDraw(chart) {
-      const { ctx } = chart;
+      const { ctx, chartArea } = chart;
       const meta = chart.getDatasetMeta(0);
+      const cx = (chartArea.left + chartArea.right) / 2;
+      const cy = (chartArea.top + chartArea.bottom) / 2;
+
       ctx.save();
       meta.data.forEach((arc, i) => {
         const value = values[i];
         if (!value) return;
         const pct = Math.round((value / total) * 100);
-        if (pct < 5) return; // evita amontonar texto en porciones muy chicas
-        const pos = arc.tooltipPosition();
-        ctx.fillStyle = "#0b1512";
-        ctx.textAlign = "center";
+        if (pct < 3) return; // evita amontonar texto en porciones casi invisibles
+
+        const angle = (arc.startAngle + arc.endAngle) / 2;
+        const outerR = arc.outerRadius;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+
+        // Punto sobre el borde de la porción, punto medio del "codo"
+        // de la línea guía, y punto final donde va el texto.
+        const edgeX = cx + cos * outerR;
+        const edgeY = cy + sin * outerR;
+        const elbowX = cx + cos * (outerR + 18);
+        const elbowY = cy + sin * (outerR + 18);
+        const onRight = cos >= 0;
+        const labelX = elbowX + (onRight ? 16 : -16);
+        const labelY = elbowY;
+
+        ctx.strokeStyle = "#5c6e75";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(edgeX, edgeY);
+        ctx.lineTo(elbowX, elbowY);
+        ctx.lineTo(labelX, labelY);
+        ctx.stroke();
+
+        ctx.textAlign = onRight ? "left" : "right";
         ctx.textBaseline = "middle";
+        ctx.fillStyle = "#e8edef";
         ctx.font = "600 11px 'JetBrains Mono', monospace";
-        ctx.fillText(fmtMoney(value), pos.x, pos.y - 7);
-        ctx.font = "600 11px 'JetBrains Mono', monospace";
-        ctx.fillText(`${pct}%`, pos.x, pos.y + 7);
+        ctx.fillText(fmtMoney(value), labelX, labelY - 7);
+        ctx.fillStyle = "#8fa3ab";
+        ctx.font = "500 10px 'Inter', sans-serif";
+        ctx.fillText(`${pct}%`, labelX, labelY + 7);
       });
       ctx.restore();
     },
@@ -716,6 +742,10 @@ function renderChart(gastosPorCategoria) {
     plugins: [sliceLabelsPlugin],
     options: {
       responsive: true,
+      layout: {
+        padding: { top: 34, bottom: 34, left: 58, right: 58 },
+      },
+      radius: "72%",
       plugins: {
         legend: {
           position: "bottom",

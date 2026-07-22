@@ -723,11 +723,8 @@ function renderChart(gastosPorCategoria) {
         ctx.textAlign = onRight ? "left" : "right";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "#e8edef";
-        ctx.font = "600 11px 'JetBrains Mono', monospace";
-        ctx.fillText(fmtMoney(value), labelX, labelY - 7);
-        ctx.fillStyle = "#8fa3ab";
-        ctx.font = "500 10px 'Inter', sans-serif";
-        ctx.fillText(`${pct}%`, labelX, labelY + 7);
+        ctx.font = "700 13px 'JetBrains Mono', monospace";
+        ctx.fillText(`${pct}%`, labelX, labelY);
       });
       ctx.restore();
     },
@@ -743,13 +740,12 @@ function renderChart(gastosPorCategoria) {
     options: {
       responsive: true,
       layout: {
-        padding: { top: 34, bottom: 34, left: 58, right: 58 },
+        padding: { top: 30, bottom: 30, left: 50, right: 50 },
       },
-      radius: "72%",
+      radius: "85%",
       plugins: {
         legend: {
-          position: "bottom",
-          labels: { color: "#8fa3ab", font: { family: "Inter", size: 11 }, padding: 14 },
+          display: false,
         },
         tooltip: {
           callbacks: { label: (ctx) => `${ctx.label}: ${fmtMoney(ctx.raw)}` },
